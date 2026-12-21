@@ -918,7 +918,23 @@ class FhirPathExpressionVisitor {
                 const argDef = declared.length > 0
                     ? declared[Math.min(i, declared.length - 1)]
                     : undefined;
-                if (isScopedExpressionArg(argDef)) {
+                if ((name === "ofType" || name === "as" || name === "is") && i === 0) {
+                    // The argument names a type, so it is not evaluated: keep
+                    // its node, but not what visiting it as a path reports.
+                    const reported = this.diagnostics.length;
+                    const arg = this.visitExpression(argCtx, this.currentScopeValue());
+                    this.diagnostics.length = reported;
+                    if (!this.typeNamedBy(argCtx)) {
+                        this.addDiagnostic({
+                            severity: "error",
+                            code: "unknown-type",
+                            message: `Unknown type '${argCtx.getText()}'.`,
+                            ...nodeStart(argCtx),
+                        });
+                    }
+                    node.Arguments!.push(arg.node);
+                    argValues.push(arg.value);
+                } else if (isScopedExpressionArg(argDef)) {
                     const elementType: FhirPathValue = { types: input.types, isCollection: false };
                     this.thisStack.push(elementType);
                     try {
@@ -1039,6 +1055,14 @@ class FhirPathExpressionVisitor {
         return { node, value };
     }
 
+    /** The type that the argument of `ofType()`, `as()` or `is()` names. */
+    private typeNamedBy(ctx: ExpressionContext): TypeModel | undefined {
+        const name = ctx.getText().replace(/`/g, "");
+        return this.provider.lookupByTypeName(name)
+            ?? this.provider.lookupByTypeName(name.replace(/^FHIR\./, ""))
+            ?? this.provider.lookupByTypeName(`System.${name}`);
+    }
+
     /** Apply special-case rules first, then fall back to typeMapping. */
     private computeFunctionResultType(
         def: FunctionDef,
@@ -1097,9 +1121,8 @@ class FhirPathExpressionVisitor {
                     const t = this.provider.lookupByTypeName("System.Boolean");
                     return { types: t ? [t] : [], isCollection: false };
                 }
-                const typeArg = argCtxs[0]?.getText();
-                if (typeArg) {
-                    const tm = this.provider.lookupByTypeName(typeArg) ?? this.provider.lookupByTypeName(stripNamespacePrefix(typeArg));
+                if (argCtxs[0]) {
+                    const tm = this.typeNamedBy(argCtxs[0]);
                     if (tm) return { types: [tm], isCollection: name === "ofType" };
                 }
                 return { types: input.types, isCollection: name === "ofType" };

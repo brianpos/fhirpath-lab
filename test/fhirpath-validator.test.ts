@@ -647,6 +647,44 @@ describe("FHIRPath validator visitor", () => {
         });
     });
 
+    describe("type argument of ofType(), as() and is()", () => {
+        it("is not checked as a property of the context type", () => {
+            const r = validateFhirpathExpression(
+                "entry.resource.ofType(Provenance).agent.who.display.sort()",
+                { fhirVersion: "r4", contextType: "Bundle" },
+            );
+            expect(r.diagnostics).toEqual([]);
+            expect(r.expectedReturnType).toBe("string");
+        });
+
+        it.each([
+            ["value.ofType(Quantity).value", "decimal"],
+            ["value.ofType(FHIR.Quantity).value", "decimal"],
+            ["value.ofType(`Quantity`).value", "decimal"],
+            ["value.as(Quantity).value", "decimal"],
+            ["value.is(Quantity)", "boolean"],
+            ["value.ofType(String)", "string"],
+            ["'a'.is(String)", "boolean"],
+            ["1.is(Integer)", "boolean"],
+            ["true.as(Boolean)", "boolean"],
+            ["today().is(Date)", "boolean"],
+        ])("accepts %s", (expression, returnType) => {
+            const r = validateFhirpathExpression(expression, { fhirVersion: "r4", contextType: "Observation" });
+            expect(r.diagnostics).toEqual([]);
+            expect(r.expectedReturnType).toBe(returnType);
+        });
+
+        it.each([
+            ["value.ofType(Quantty)", "Quantty"],
+            ["value.as(Quantty)", "Quantty"],
+            ["value.is(Quantty)", "Quantty"],
+            ["value.ofType(Foo.Quantity)", "Foo.Quantity"],
+        ])("reports the unknown type in %s", (expression, typeName) => {
+            const r = validateFhirpathExpression(expression, { fhirVersion: "r4", contextType: "Observation" });
+            expect(r.diagnostics.map((d) => [d.code, d.expression])).toEqual([["unknown-type", typeName]]);
+        });
+    });
+
     describe("parity with the legacy fhirpath.js tree", () => {
         // When stripped of ReturnType + position info, the validator's typed
         // AST must produce the same tree shape (ExpressionType + Name +
@@ -661,6 +699,7 @@ describe("FHIRPath validator visitor", () => {
             "Patient.name.exists()",
             "1 + 2 * 3",
             "%resource.id",
+            "contained.ofType(FHIR.Patient).name",
         ];
         for (const expr of samples) {
             it(`matches legacy AST for: ${expr}`, () => {
