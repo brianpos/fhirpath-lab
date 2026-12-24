@@ -666,6 +666,7 @@ describe("FHIRPath validator visitor", () => {
             ["value.as(Quantity).value", "decimal"],
             ["value.is(Quantity)", "boolean"],
             ["value.ofType(String)", "string"],
+            ["value.ofType(System.String)", "string"],
             ["'a'.is(String)", "boolean"],
             ["1.is(Integer)", "boolean"],
             ["true.as(Boolean)", "boolean"],
@@ -681,6 +682,7 @@ describe("FHIRPath validator visitor", () => {
             ["value.as(Quantty)", "Quantty"],
             ["value.is(Quantty)", "Quantty"],
             ["value.ofType(Foo.Quantity)", "Foo.Quantity"],
+            ["value.ofType('Quantity')", "'Quantity'"],
             // Names that every JavaScript object has are not types.
             ["value.ofType(`constructor`)", "`constructor`"],
             ["value.is(constructor)", "constructor"],

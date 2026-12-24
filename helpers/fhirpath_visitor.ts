@@ -918,7 +918,7 @@ class FhirPathExpressionVisitor {
                 const argDef = declared.length > 0
                     ? declared[Math.min(i, declared.length - 1)]
                     : undefined;
-                if ((name === "ofType" || name === "as" || name === "is") && i === 0) {
+                if (argDef?.type === "type specifier") {
                     // The argument names a type, so it is not evaluated: keep
                     // its node, but not what visiting it as a path reports.
                     const reported = this.diagnostics.length;
