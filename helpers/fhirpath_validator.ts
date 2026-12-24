@@ -138,6 +138,7 @@ const SEVERITY_TO_FHIR_CODE: Record<string, fhir4b.OperationOutcomeIssue["code"]
     "op-overload-mismatch": "invalid",
     "prop-not-found": "invalid",
     "choice-type-suffix": "value",
+    "resource-type-property": "value",
     "indexer-type": "invalid",
     "unknown-type": "invalid",
     "env-var-unknown": "invalid",
