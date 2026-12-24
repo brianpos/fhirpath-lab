@@ -398,6 +398,19 @@ describe("FHIRPath expression connections", () => {
     expect(svg).toContain("FHIRPath variable reference");
   });
 
+  test("draws a dotted connector from a source alias in backticks to the target", () => {
+    const text = [
+      "uses 'http://hl7.org/fhir/5.0/StructureDefinition/Condition' alias Condition as source",
+      "group Main(source src : Condition, target tgt : Condition) {",
+      "    src.onset : Period as `my-onset` -> tgt.recordedDate = (%`my-onset`.start.value);",
+      "}",
+    ].join("\n");
+    const fml = parseFML(text) as FmlStructureMap;
+    const svg = generateFmlInstanceDiagramSvg(fml, lookupR5, true, lookupForVersion);
+
+    expect(svg).toContain("FHIRPath variable reference");
+  });
+
   test("draws a dotted connector from a referenced root parameter to the target", () => {
     const text = [
       "uses 'http://hl7.org/fhir/5.0/StructureDefinition/QuestionnaireResponse' alias QuestionnaireResponse as source",

@@ -1,4 +1,4 @@
-import { validateFhirpathExpression } from "../helpers/fhirpath_validator";
+import { getFhirPathVariableReferences, validateFhirpathExpression } from "../helpers/fhirpath_validator";
 import { convertFhirPathJsToAst } from "../helpers/fhirpath_ast_converter";
 import type { JsonNode, fpjsNode } from "../models/FhirpathTesterData";
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -72,6 +72,30 @@ describe("FHIRPath validator visitor", () => {
         });
         expect(r.diagnostics).toEqual([]);
         expect(r.parseDebugTree?.Name).toBe("div");
+    });
+
+    it.each([
+        ["%`resource`.name", "HumanName"],
+        ["%`re\\u0073ource`.name", "HumanName"],
+        ["defineVariable('a b', name).select(%`a b`.given)", "string"],
+        ["name.`where`(use = 'official').given", "string"],
+        ["name.`first`().given", "string"],
+    ])("resolves the backtick-delimited variable or function in %s", (expression, returnType) => {
+        const r = validateFhirpathExpression(expression, { fhirVersion: "r4", contextType: "Patient" });
+        expect(r.diagnostics).toEqual([]);
+        expect(r.expectedReturnType).toBe(returnType);
+    });
+
+    it.each([
+        ["%`ext-x`", "env-var-unknown", "Environment variable '%ext-x' is not declared. Its type cannot be determined."],
+        ["name.`nope`()", "func-not-found", "Function 'nope' is not defined."],
+    ])("still reports the unknown name in %s", (expression, code, message) => {
+        const r = validateFhirpathExpression(expression, { fhirVersion: "r4", contextType: "Patient" });
+        expect(r.diagnostics.map((d) => [d.code, d.message])).toEqual([[code, message]]);
+    });
+
+    it("lists a backtick-delimited variable by its name", () => {
+        expect(getFhirPathVariableReferences("%`src`.name")).toEqual(["src"]);
     });
 
     it("expands choice types like Patient.deceasedBoolean", () => {

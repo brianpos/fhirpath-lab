@@ -556,6 +556,17 @@ group Main(source src : Condition, target tgt : Condition) {
     assert.match(diagnostic?.message ?? "", /^FHIRPath:/);
 });
 
+test("resolves FHIRPath variables declared in backticks", async () => {
+    const result = await new FmlValidatorApi().validate({sourceText: `
+uses 'http://hl7.org/fhir/5.0/StructureDefinition/Condition' alias Condition as source
+group Main(source src : Condition, target tgt : Condition) {
+    src.onset : Period as \`my-onset\` where (%\`my-onset\`.end.exists()) -> tgt.recordedDate = (\`my-onset\`.start.value);
+}
+`});
+
+    assert.deepEqual(result.diagnostics, []);
+});
+
 test("validates FHIRPath expressions in typed source clauses", async () => {
     const result = await new FmlValidatorApi().validate({sourceText: `
 uses 'http://hl7.org/fhir/5.0/StructureDefinition/Condition' alias Condition as source
