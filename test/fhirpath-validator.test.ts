@@ -216,6 +216,31 @@ describe("FHIRPath validator visitor", () => {
         });
     });
 
+    describe("result of union() and combine()", () => {
+        const validate = (expression: string) =>
+            validateFhirpathExpression(expression, { fhirVersion: "r4", contextType: "Patient" });
+
+        it.each([
+            ["name.union(address)", "(HumanName | Address)[]"],
+            ["name.combine(address)", "(HumanName | Address)[]"],
+            ["name.union(address).city", "string[]"],
+            ["name.combine(address).city", "string[]"],
+            ["{}.union(name).given", "string[]"],
+            ["birthDate.union(name.given).first().substring(1)", "string"],
+            ["name.union(name)", "HumanName[]"],
+        ])("%s has the types of its input and its argument", (expression, returnType) => {
+            const r = validate(expression);
+            expect(r.diagnostics).toEqual([]);
+            expect(r.parseDebugTree?.ReturnType).toBe(returnType);
+        });
+
+        it("still reports a property that neither type has", () => {
+            expect(validate("name.union(address).foo").diagnostics.map((d) => d.message)).toEqual([
+                "Property 'foo' not found on type 'HumanName | Address'.",
+            ]);
+        });
+    });
+
     describe("starting scope", () => {
         it("uses the context expression to widen the starting scope", () => {
             // Without a context the bare `given` cannot resolve.

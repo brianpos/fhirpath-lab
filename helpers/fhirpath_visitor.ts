@@ -1061,10 +1061,11 @@ class FhirPathExpressionVisitor {
             case "distinct":
             case "intersect":
             case "exclude":
-            case "union":
-            case "combine":
             case "sort":
                 return { types: input.types, isCollection: true };
+            case "union":
+            case "combine":
+                return { types: dedupeTypes([...input.types, ...(argValues[0]?.types ?? [])]), isCollection: true };
             case "coalesce": {
                 // Returns the first non-empty argument; type is the union of all argument types.
                 // The receiver (input) does not contribute to the result type.
