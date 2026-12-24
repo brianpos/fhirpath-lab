@@ -760,6 +760,11 @@ class FhirPathExpressionVisitor {
         // Special root identifier resolution: a bare resource type name as the
         // first segment is treated as that type (e.g. `Patient.name`).
         if (input.types.length === 0) {
+            // With a context, or after another step, the input is empty or
+            // its type is unknown, so there is nothing to check the name against.
+            if (this.contextValue().types.length > 0 || !(ctx.parentCtx instanceof InvocationTermContext)) {
+                return { node, value: EMPTY_VALUE };
+            }
             const root = this.provider.lookupByTypeName(name);
             if (root) {
                 const value: FhirPathValue = { types: [root], isCollection: false };

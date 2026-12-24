@@ -796,3 +796,42 @@ describe("FHIRPath validator — instance selector (object construction)", () =>
         expect(projected.expectedReturnIsCollection).toBe(true);
     });
 });
+
+describe("FHIRPath validator — a wrong name is reported once", () => {
+    const messages = (expression: string, contextType?: string) =>
+        validateFhirpathExpression(expression, { fhirVersion: "r4", contextType }).diagnostics.map((d) => d.message);
+
+    it.each([
+        ["Patient", "contct.name.family", "Property 'contct' not found on type 'Patient'."],
+        ["Patient", "contct.first().name", "Property 'contct' not found on type 'Patient'."],
+        ["Patient", "contct.where(use = 'home').name", "Property 'contct' not found on type 'Patient'."],
+        ["Patient", "contct.select(name.family)", "Property 'contct' not found on type 'Patient'."],
+        // `code` is also the name of a type.
+        ["Patient", "contct.where(code.coding.exists())", "Property 'contct' not found on type 'Patient'."],
+        ["Observation", "%unknownVar.code.coding", "Environment variable '%unknownVar' is not declared. Its type cannot be determined."],
+        [undefined, "Patient.nam.given", "Property 'nam' not found on type 'Patient'."],
+    ])("%s: %s", (contextType, expression, message) => {
+        expect(messages(expression, contextType)).toEqual([message]);
+    });
+
+    it.each(["{}.foo", "{}.where(foo = 1)"])("reports nothing on an empty collection: %s", (expression) => {
+        expect(messages(expression, "Patient")).toEqual([]);
+    });
+
+    it("still reports each wrong name in separate paths", () => {
+        expect(messages("contct.name | nam.given", "Patient")).toEqual([
+            "Property 'contct' not found on type 'Patient'.",
+            "Property 'nam' not found on type 'Patient'.",
+        ]);
+    });
+
+    it.each(["foo", "exists(foo)"])("still reports a name that has no input context: %s", (expression) => {
+        expect(messages(expression)).toEqual(["Property 'foo' could not be resolved (no input context)."]);
+    });
+
+    it.each(["Patient.name", "iif(true, Patient.name)"])("still reads a type name at the start of a path: %s", (expression) => {
+        const r = validateFhirpathExpression(expression, { fhirVersion: "r4" });
+        expect(r.diagnostics).toEqual([]);
+        expect(r.expectedReturnType).toBe("HumanName");
+    });
+});
