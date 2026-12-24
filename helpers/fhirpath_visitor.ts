@@ -1057,10 +1057,25 @@ class FhirPathExpressionVisitor {
 
     /** The type that the argument of `ofType()`, `as()` or `is()` names. */
     private typeNamedBy(ctx: ExpressionContext): TypeModel | undefined {
-        const name = ctx.getText().replace(/`/g, "");
+        const name = this.typeNameWritten(ctx);
+        if (!name) return undefined;
         return this.provider.lookupByTypeName(name)
             ?? this.provider.lookupByTypeName(name.replace(/^FHIR\./, ""))
             ?? this.provider.lookupByTypeName(`System.${name}`);
+    }
+
+    /** `Quantity` or `FHIR.Quantity`, with backticks and escapes decoded. */
+    private typeNameWritten(ctx: ExpressionContext): string | undefined {
+        if (ctx instanceof InvocationExpressionContext) {
+            const qualifier = this.typeNameWritten(ctx.expression());
+            const invocation = ctx.invocation();
+            return qualifier && invocation instanceof MemberInvocationContext
+                ? `${qualifier}.${identifierValue(invocation.identifier())}`
+                : undefined;
+        }
+        const term = ctx instanceof TermExpressionContext ? ctx.term() : undefined;
+        const invocation = term instanceof InvocationTermContext ? term.invocation() : undefined;
+        return invocation instanceof MemberInvocationContext ? identifierValue(invocation.identifier()) : undefined;
     }
 
     /** Apply special-case rules first, then fall back to typeMapping. */

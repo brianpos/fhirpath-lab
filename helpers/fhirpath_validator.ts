@@ -47,7 +47,9 @@ const VERSION_DICTS: Readonly<Record<FhirVersionKey, VersionDicts>> = Object.fre
 export function getModelProvider(version: FhirVersionKey): ModelProvider {
     const v = VERSION_DICTS[version];
     return {
-        lookupByTypeName: (name: string) => v.byTypeName[name],
+        // Own names only: every object also has `constructor`, `toString`, etc.
+        lookupByTypeName: (name: string) =>
+            Object.prototype.hasOwnProperty.call(v.byTypeName, name) ? v.byTypeName[name] : undefined,
         lookupByUrl: (url: string) => v.byUrl[url],
         fhirPrimitiveToSystemTypeName,
     };

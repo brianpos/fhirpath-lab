@@ -661,6 +661,8 @@ describe("FHIRPath validator visitor", () => {
             ["value.ofType(Quantity).value", "decimal"],
             ["value.ofType(FHIR.Quantity).value", "decimal"],
             ["value.ofType(`Quantity`).value", "decimal"],
+            ["value.ofType(`Quant\\u0069ty`).value", "decimal"],
+            ["value.ofType(FHIR.`Quant\\u0069ty`).value", "decimal"],
             ["value.as(Quantity).value", "decimal"],
             ["value.is(Quantity)", "boolean"],
             ["value.ofType(String)", "string"],
@@ -679,6 +681,10 @@ describe("FHIRPath validator visitor", () => {
             ["value.as(Quantty)", "Quantty"],
             ["value.is(Quantty)", "Quantty"],
             ["value.ofType(Foo.Quantity)", "Foo.Quantity"],
+            // Names that every JavaScript object has are not types.
+            ["value.ofType(`constructor`)", "`constructor`"],
+            ["value.is(constructor)", "constructor"],
+            ["value.as(toString)", "toString"],
         ])("reports the unknown type in %s", (expression, typeName) => {
             const r = validateFhirpathExpression(expression, { fhirVersion: "r4", contextType: "Observation" });
             expect(r.diagnostics.map((d) => [d.code, d.expression])).toEqual([["unknown-type", typeName]]);
