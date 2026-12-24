@@ -204,6 +204,10 @@ export interface VisitorResult {
 
 const EMPTY_VALUE: FhirPathValue = Object.freeze({ types: [], isCollection: false });
 
+/** The input of an expression that has no context type. It is recognised by its
+ *  `types` array, which functions such as `where()` pass on to their result. */
+const NO_CONTEXT: FhirPathValue = Object.freeze({ types: [], isCollection: false });
+
 function identifierValue(ctx: IdentifierContext): string {
     const raw = ctx.getText();
     if (ctx.start.type !== Lexer.DELIMITEDIDENTIFIER) return raw;
@@ -549,7 +553,7 @@ class FhirPathExpressionVisitor {
         if (this.options.contextType) {
             return { types: [this.options.contextType], isCollection: !!this.options.contextIsCollection };
         }
-        return EMPTY_VALUE;
+        return NO_CONTEXT;
     }
 
     /** Fallback for `%resource` when no explicit `resource` was supplied:
@@ -760,11 +764,9 @@ class FhirPathExpressionVisitor {
         // Special root identifier resolution: a bare resource type name as the
         // first segment is treated as that type (e.g. `Patient.name`).
         if (input.types.length === 0) {
-            // With a context, or after another step, the input is empty or
-            // its type is unknown, so there is nothing to check the name against.
-            if (this.contextValue().types.length > 0 || !(ctx.parentCtx instanceof InvocationTermContext)) {
-                return { node, value: EMPTY_VALUE };
-            }
+            // The input is empty or its type is unknown, so there is nothing
+            // to check the name against.
+            if (input.types !== NO_CONTEXT.types) return { node, value: EMPTY_VALUE };
             const root = this.provider.lookupByTypeName(name);
             if (root) {
                 const value: FhirPathValue = { types: [root], isCollection: false };
