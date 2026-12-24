@@ -321,6 +321,31 @@ describe("FHIRPath validator visitor", () => {
         });
     });
 
+    describe("resourceType", () => {
+        it.each([
+            ["Patient", "resourceType", "string"],
+            ["Patient", "%resource.resourceType", "string"],
+            ["Patient", "contained.resourceType", "string[]"],
+            ["Patient", "(contained | %resource).resourceType", "string[]"],
+            ["Bundle", "entry.resource.where(resourceType = 'Patient')", "Resource[]"],
+        ])("is a string on a resource, with a warning: %s, %s", (contextType, expression, returnType) => {
+            const r = validateFhirpathExpression(expression, { fhirVersion: "r4", contextType });
+            expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([["warning", "resource-type-property"]]);
+            expect(r.parseDebugTree?.ReturnType).toBe(returnType);
+        });
+
+        it("is still an error on other types", () => {
+            const r = validateFhirpathExpression("name.resourceType", { fhirVersion: "r4", contextType: "Patient" });
+            expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([["error", "prop-not-found"]]);
+        });
+
+        it("is an ordinary element where the model has one", () => {
+            const r = validateFhirpathExpression("instance.resourceType", { fhirVersion: "r4", contextType: "ExampleScenario" });
+            expect(r.diagnostics).toEqual([]);
+            expect(r.expectedReturnType).toBe("code");
+        });
+    });
+
     describe("environment variable semantics (%context, %resource, %rootResource)", () => {
         // Per https://build.fhir.org/ig/HL7/FHIRPath/#scoped-functions:
         //   - %context     = the *initial* type of the expression being

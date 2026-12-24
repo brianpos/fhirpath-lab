@@ -779,6 +779,7 @@ class FhirPathExpressionVisitor {
         let isArray = false;
         let anyMatched = false;
         let choiceSuffixBase: string | undefined;
+        let isResourceType = false;
         for (const t of input.types) {
             const found = this.findElement(t, name);
             if (found) {
@@ -790,6 +791,13 @@ class FhirPathExpressionVisitor {
                     if (target) resolved.push(target);
                 }
                 if (found.choiceSuffixBase) choiceSuffixBase = found.choiceSuffixBase;
+            } else if (name === "resourceType" && isBaseTypeOf(t, "Resource", this.provider)) {
+                // Not in the FHIR model, but engines that read the JSON, such as
+                // fhirpath.js, return it.
+                anyMatched = true;
+                isResourceType = true;
+                const stringType = this.provider.lookupByTypeName("System.String");
+                if (stringType) resolved.push(stringType);
             }
         }
         if (!anyMatched) {
@@ -810,6 +818,13 @@ class FhirPathExpressionVisitor {
                 severity: "warning",
                 code: "choice-type-suffix",
                 message: `Property '${name}' is a choice type element; remove the type suffix and use '${choiceSuffixBase}' to navigate across all permitted types.`,
+                ...nodeStart(ctx),
+            });
+        } else if (isResourceType) {
+            this.addDiagnostic({
+                severity: "warning",
+                code: "resource-type-property",
+                message: "Property 'resourceType' is not in the FHIR model, so some engines may not support it; check the type instead, e.g. '$this is Patient'.",
                 ...nodeStart(ctx),
             });
         }
