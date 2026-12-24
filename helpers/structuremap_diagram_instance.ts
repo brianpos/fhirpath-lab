@@ -1319,7 +1319,7 @@ function collectProperties(
             entry.transformPosition = (tgt as any).transformPosition;
           }
           for (const variableName of (tgt as any).expressionVariables ?? []) {
-            const variableInfo = varMap.get(variableName);
+            const variableInfo = varMap.get(variableName) ?? varMap.get(`\`${variableName}\``);
             if (!variableInfo) continue;
             if (variableInfo.computedSourceConnId !== undefined) {
               entry.additionalConnectionIds ??= [];

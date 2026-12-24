@@ -859,7 +859,7 @@ class FhirPathExpressionVisitor {
         // identifier it must be `sort` (the only keyword alternative in the grammar).
         const isSortKeyword = !ident;
         const sortArgs = isSortKeyword ? ctx.sortArgument_list() : [];
-        const name = ident ? ident.getText() : "sort";
+        const name = ident ? identifierValue(ident) : "sort";
         const node: JsonNode = attachPosition({ ExpressionType: "FunctionCallExpression", Name: name, Arguments: [], ReturnType: "" }, ctx);
 
         // For sort(), gather expressions from sortArgument nodes (each is expression asc|desc?).
@@ -1510,7 +1510,7 @@ class FhirPathExpressionVisitor {
     private visitExternalConstant(ctx: ExternalConstantContext): { node: JsonNode; value: FhirPathValue } {
         const ident = ctx.identifier();
         const str = ctx.STRING();
-        const name = ident ? ident.getText() : (str ? str.getText().slice(1, -1) : ctx.getText());
+        const name = ident ? identifierValue(ident) : (str ? str.getText().slice(1, -1) : ctx.getText());
         const node: JsonNode = attachPosition({ ExpressionType: "VariableRefExpression", Name: name, ReturnType: "" }, ctx);
 
         const provided = this.dynamicEnvironmentVariables[name];

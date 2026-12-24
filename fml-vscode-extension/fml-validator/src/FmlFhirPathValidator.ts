@@ -160,7 +160,7 @@ export class FmlFhirPathValidator {
             const types = descriptor.typeNames
                 .map(typeName => provider.lookupByTypeName(typeName))
                 .filter((type): type is TypeModel => !!type);
-            environmentVariables[name] = {types, isCollection: descriptor.isCollection};
+            environmentVariables[name.replace(/^`(.*)`$/, "$1")] = {types, isCollection: descriptor.isCollection};
         }
         const result = validateFhirpathExpression(occurrence.text, {
             fhirVersion: version,
