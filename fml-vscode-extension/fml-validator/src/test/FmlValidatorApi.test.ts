@@ -1755,6 +1755,18 @@ test("retains narrowed alias types for FHIRPath in dependent groups", async () =
     assert.ok(result.diagnostics.every(diagnostic => !diagnostic.message.startsWith("FHIRPath:")));
 });
 
+test("reports a type name that every JavaScript object has as unknown", async () => {
+    const result = await new FmlValidatorApi().validate({sourceText: `
+uses 'http://hl7.org/fhir/StructureDefinition/Patient' alias Patient as source
+uses 'http://hl7.org/fhir/StructureDefinition/Patient' alias PatientT as target
+group Root(source src : Patient, target tgt : PatientT) {
+    src.gender as g where ('a' as constructor) -> tgt.gender = g;
+}
+`});
+
+    assert.deepEqual(result.diagnostics.map(diagnostic => diagnostic.message), ["FHIRPath: Unknown type 'constructor'."]);
+});
+
 test("resolves multi-level dependent group inputs before validation", async () => {
         const result = await new FmlValidatorApi().validate({sourceText: `
 uses 'http://hl7.org/fhir/4.3/StructureDefinition/AdministrableProductDefinition' alias APDR4B as source

@@ -195,7 +195,9 @@ export class FmlFhirPathValidator {
     ): ModelProvider {
         return {
             ...fallback,
-            lookupByTypeName: typeName => customTypeModels[typeName] ?? fallback.lookupByTypeName(typeName),
+            lookupByTypeName: typeName => Object.prototype.hasOwnProperty.call(customTypeModels, typeName)
+                ? customTypeModels[typeName]
+                : fallback.lookupByTypeName(typeName),
         };
     }
 
