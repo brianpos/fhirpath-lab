@@ -395,6 +395,31 @@ describe("FHIRPath validator visitor", () => {
             // Empty types — but no error: the user explicitly cleared it.
             expect(r.expectedReturnType).toBe("");
         });
+
+        // Names that every JavaScript object has are not variables.
+        it.each(["constructor", "toString", "__proto__"])("reports %%%s as undeclared", (name) => {
+            const r = validateFhirpathExpression(`%${name}`, { fhirVersion: "r4", contextType: "Patient" });
+            expect(r.diagnostics.map((d) => [d.code, d.expression])).toEqual([["env-var-unknown", `%${name}`]]);
+            expect(r.expectedReturnType).toBe("");
+        });
+
+        it("reads `constructor` as a property when variables are allowed without %", () => {
+            const r = validateFhirpathExpression("constructor", {
+                fhirVersion: "r4",
+                contextType: "Patient",
+                allowEnvironmentVariablesAtRoot: true,
+            });
+            expect(r.diagnostics.map((d) => d.code)).toEqual(["prop-not-found"]);
+        });
+
+        it("resolves a declared variable named `constructor`", () => {
+            const r = validateFhirpathExpression("defineVariable('constructor', name).select(%constructor.given)", {
+                fhirVersion: "r4",
+                contextType: "Patient",
+            });
+            expect(r.diagnostics).toEqual([]);
+            expect(r.expectedReturnType).toBe("string");
+        });
     });
 
     describe("scoped function context handling", () => {
@@ -629,6 +654,15 @@ describe("FHIRPath validator visitor", () => {
                 },
             );
             expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+            expect(r.expectedReturnType).toBe("integer");
+        });
+
+        it("aggregate() with a third argument is checked, and reported for its arity", () => {
+            const r = validateFhirpathExpression("(1 | 2 | 3).aggregate($this + $total, 0, nam)", {
+                fhirVersion: "r4",
+                contextType: "Patient",
+            });
+            expect(r.diagnostics.map((d) => d.code)).toEqual(["prop-not-found", "func-arity"]);
             expect(r.expectedReturnType).toBe("integer");
         });
 

@@ -55,7 +55,7 @@ export const BUILTIN_ENV_VARS_BY_NAME: Readonly<Record<string, EnvVarDef>> = Obj
     BUILTIN_ENV_VARS.reduce((acc, v) => {
         acc[v.name] = v;
         return acc;
-    }, {} as Record<string, EnvVarDef>),
+    }, Object.create(null) as Record<string, EnvVarDef>),
 );
 
 /** Functions whose result type is the same as the input type (passthrough),
