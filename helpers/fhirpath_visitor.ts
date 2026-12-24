@@ -539,7 +539,7 @@ class FhirPathExpressionVisitor {
         private readonly options: VisitorOptions,
     ) {
         this.thisStack.push(this.contextValue());
-        this.dynamicEnvironmentVariables = { ...(this.options.environmentVariables ?? {}) };
+        this.dynamicEnvironmentVariables = Object.assign(Object.create(null), this.options.environmentVariables);
     }
 
     private contextValue(): FhirPathValue {
@@ -909,6 +909,12 @@ class FhirPathExpressionVisitor {
             // Push args back onto the AST in source order.
             if (aggNode) { node.Arguments!.push(aggNode); argValues.push(aggValue); }
             if (initNode) { node.Arguments!.push(initNode); argValues.push(initValue); }
+            // Any further argument is reported by the arity check below.
+            for (const extraCtx of argCtxs.slice(2)) {
+                const extra = this.visitExpression(extraCtx, this.currentScopeValue());
+                node.Arguments!.push(extra.node);
+                argValues.push(extra.value);
+            }
         } else {
             const declared = def?.arguments ?? [];
             for (let i = 0; i < argCtxs.length; i++) {
