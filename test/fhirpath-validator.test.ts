@@ -691,6 +691,12 @@ describe("FHIRPath validator visitor", () => {
             const r = validateFhirpathExpression(expression, { fhirVersion: "r4", contextType: "Observation" });
             expect(r.diagnostics.map((d) => [d.code, d.expression])).toEqual([["unknown-type", typeName]]);
         });
+
+        it.each(["Quantity", "FHIR.Quantity"])("shows the type of %s in the parse tree", (typeName) => {
+            const r = validateFhirpathExpression(`value.ofType(${typeName})`, { fhirVersion: "r4", contextType: "Observation" });
+            const argument = r.parseDebugTree?.Arguments?.at(-1);
+            expect([argument?.Name, argument?.ReturnType]).toEqual(["Quantity", "Quantity"]);
+        });
     });
 
     describe("parity with the legacy fhirpath.js tree", () => {

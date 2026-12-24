@@ -924,7 +924,10 @@ class FhirPathExpressionVisitor {
                     const reported = this.diagnostics.length;
                     const arg = this.visitExpression(argCtx, this.currentScopeValue());
                     this.diagnostics.length = reported;
-                    if (!this.typeNamedBy(argCtx)) {
+                    const namedType = this.typeNamedBy(argCtx);
+                    if (namedType) {
+                        arg.node.ReturnType = displayTypeName(namedType);
+                    } else {
                         this.addDiagnostic({
                             severity: "error",
                             code: "unknown-type",
